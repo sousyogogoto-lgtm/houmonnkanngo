@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="金額説明" />
+  <title>訪問看護の金額説明アプリ</title>
+  <style>
+    :root {
+      --bg: #fbf7f3;
+      --card: #ffffff;
+      --ink: #2b2623;
+      --muted: #6e655f;
+      --line: #e6ddd5;
+      --accent: #c96a3b;
+      --accent-soft: #f9ece4;
+      --accent-border: #d98a62;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding-bottom: 112px;
+    }
+    header {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(251, 247, 243, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+      padding: 14px 18px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    header h1 { margin: 0; font-size: 17px; font-weight: 700; }
+    .btn-ghost {
+      border: 1px solid var(--line); background: var(--card); color: var(--ink);
+      border-radius: 10px; padding: 7px 12px; font-size: 13px; font-weight: 600;
+    }
+    main { max-width: 780px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; }
+    .intro {
+      background: var(--accent-soft); border: 1px solid var(--accent-border);
+      border-radius: 14px; padding: 14px 16px; font-size: 14px; line-height: 1.5;
+    }
+    .section {
+      background: var(--card); border: 1px solid var(--line);
+      border-radius: 16px; padding: 18px; display: grid; gap: 14px;
+    }
+    .sec-head { display: flex; gap: 10px; align-items: center; }
+    .badge {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--accent); color: #fff; font-weight: 700; font-size: 14px;
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .sec-title { margin: 0; font-size: 17px; font-weight: 700; }
+    .sec-sub { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+    .label { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .choice {
+      border: 1.5px solid var(--line); background: #fff; color: var(--ink);
+      border-radius: 12px; padding: 14px 12px; text-align: center;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+    .choice small { display: block; font-weight: 500; font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .choice.active {
+      background: var(--accent-soft); border-color: var(--accent); color: var(--accent);
+    }
+    .stepper {
+      display: flex; align-items: center; justify-content: space-between;
+      border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 14px;
+    }
+    .stepper button {
+      width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line);
+      background: var(--bg); font-size: 22px; font-weight: 700; color: var(--ink);
+    }
+    .stepper .val { font-size: 20px; font-weight: 800; }
+    .note {
+      background: #fff5ef; border: 1px solid #f0c2a8; color: #8f3b14;
+      border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.5;
+    }
+    .hidden { display: none; }
+    .footer-bar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+      background: #fff; border-top: 1px solid var(--line);
+      padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+      box-shadow: 0 -6px 20px rgba(0,0,0,0.06);
+    }
+    .footer-inner {
+      max-width: 780px; margin: 0 auto;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .footer-sub { font-size: 12px; color: var(--muted); }
+    .footer-total { font-size: 28px; font-weight: 800; color: var(--accent); letter-spacing: -0.02em; }
+    .save-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    input[type="text"] {
+      flex: 1; min-width: 180px; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--line); font-size: 15px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>訪問看護の金額説明アプリ</h1>
+    <button class="btn-ghost" id="resetBtn" type="button">リセット</button>
+  </header>
+
+  <main>
+    <div class="intro">
+      スタッフが利用者さん・ご家族にその場で見せて説明するための試作です。条件を選ぶと、ご負担額の目安がすぐに出ます。
+    </div>
+
+    <!-- 1. 保険と負担割合 -->
+    <section class="section">
+      <div class="sec-head">
+        <div class="badge">1</div>
+        <div>
+          <h2 class="sec-title">保険と負担割合</h2>
+          <p class="sec-sub">どちらの保険で訪問するか、負担割合を確認します。</p>
+        </div>
+      </div>
+      <div>
+        <div class="label">保険の種類</div>
+        <div class="grid-2" id="insuranceGroup">
+          <button class="choice active" data-val="kaigo" type="button">介護保険</button>
+          <button class="choice" data-val="iryo" type="button">医療保険</button>
+        </div>
+      </div>
+      <div>
+        <div class="label">自己負担の割合</div>
+        <div class="grid-3" id="ratioGroup">
+          <button class="choice active" data-val="0.1" type="button">1割</button>
+          <button class="choice" data-val="0.2" type="button">2割</button>
+          <button class="choice" data-val="0.3" type="button">3割</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 介護保険 -->
+    <section class="section" id="kaigoSection">
+      <div class="sec-head">
+        <div class="badge">2</div>
+        <div>
+          <h2 class="sec-title">訪問の内容（介護保険）</h2>
+          <p class="sec-sub">単位単価は10円換算の仮設定です。自院の地域区分・加算に合わせて調整してください。</p>
+        </div>
+      </div>
+
+      <div>
+        <div class="label">訪問の種類</div>
+        <div class="grid-3" id="serviceTypeGroup">
+          <button class="choice active" data-val="ns" type="button">看護のみ</button>
+          <button class="choice" data-val="pt" type="button">リハのみ<small>PT・OT・ST</small></button>
+          <button class="choice" data-val="both" type="button">看護＋リハ併用</button>
+        </div>
+      </div>
+
+      <div id="nsBlock">
+        <div class="label">看護師の1回の訪問時間</div>
+        <div class="grid-2" id="nsTimeGroup">
+          <button class="choice" data-units="263" type="button">20分未満</button>
+          <button class="choice active" data-units="470" type="button">30分未満</button>
+          <button class="choice" data-units="573" type="button">30分〜1時間未満</button>
+          <button class="choice" data-units="821" type="button">1時間〜1時間30分未満</button>
+        </div>
+        <div class="label" style="margin-top:10px;">看護師の訪問回数（週）</div>
+        <div class="stepper">
+          <button type="button" data-step="nsWeeks" data-delta="-1">−</button>
+          <span class="val"><span id="nsWeeksVal">2</span> 回/週</span>
+          <button type="button" data-step="nsWeeks" data-delta="1">＋</button>
+        </div>
+      </div>
+
+      <div id="ptBlock">
+        <div class="label">療法士の1回の訪問時間</div>
+        <div class="grid-3" id="ptTimeGroup">
+          <button class="choice" data-units="307" type="button">20分</button>
+          <button class="choice active" data-units="614" type="button">40分</button>
+          <button class="choice" data-units="921" type="button">60分</button>
+        </div>
+        <div class="label" style="margin-top:10px;">療法士の訪問回数（週）</div>
+        <div class="stepper">
+          <button type="button" data-step="ptWeeks" data-delta="-1">−</button>
+          <span class="val"><span id="ptWeeksVal">1</span> 回/週</span>
+          <button type="button" data-step="ptWeeks" data-delta="1">＋</button>
+        </div>
+      </div>
+
+      <div class="note">
+        ※ 訪問回数超過等減算・処遇改善加算などの自院ルールは、計算ロジック側で固定加算・減算として反映できます。
+      </div>
+
+      <div>
+        <div class="label">主な加算（月額・仮単位）</div>
+        <div class="grid-3" id="addGroup">
+          <button class="choice active" data-units="0" type="button">加算なし</button>
+          <button class="choice" data-units="600" type="button">緊急時Ⅰ<small>600単位</small></button>
+          <button class="choice" data-units="500" type="button">特別管理Ⅰ<small>500単位</small></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 医療保険枠 -->
+    <section class="section hidden" id="iryoSection">
+      <div class="sec-head">
+        <div class="badge">2</div>
+        <div>
+          <h2 class="sec-title">訪問の内容（医療保険）</h2>
+          <p class="sec-sub">週3回ベース＋管理療養費の仮計算です。自院の算定表に合わせて数値を差し替えてください。</p>
+        </div>
+      </div>
+      <div class="label">週あたりの訪問回数</div>
+      <div class="stepper">
+        <button type="button" data-step="iryoWeeks" data-delta="-1">−</button>
+        <span class="val"><span id="iryoWeeksVal">3</span> 回/週</span>
+        <button type="button" data-step="iryoWeeks" data-delta="1">＋</button>
+      </div>
+    </section>
+
+    <!-- 端末内保存 -->
+    <section class="section">
+      <div class="sec-head">
+        <div class="badge">3</div>
+        <div>
+          <h2 class="sec-title">端末内メモ・プリセット保存</h2>
+          <p class="sec-sub">iPad本体（localStorage）に保存されます。外部送信は行いません。</p>
+        </div>
+      </div>
+      <div class="save-row">
+        <input type="text" id="memoInput" placeholder="例：〇〇様 説明メモ（特記事項など）" />
+        <button class="btn-ghost" id="saveBtn" type="button">保存</button>
+      </div>
+      <div id="savedStatus" class="sec-sub"></div>
+    </section>
+  </main>
+
+  <div class="footer-bar">
+    <div class="footer-inner">
+      <div>
+        <div class="footer-sub" id="breakdownText">1か月の目安（看護 約0円 / リハ 約0円）</div>
+        <div class="footer-total" id="totalText">0円</div>
+      </div>
+      <div class="footer-sub" style="text-align:right;">1か月（約4.3週）<br>目安表示</div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      insurance: 'kaigo',
+      ratio: 0.1,
+      serviceType: 'ns',
+      nsUnits: 470,
+      nsWeeks: 2,
+      ptUnits: 614,
+      ptWeeks: 1,
+      addUnits: 0,
+      iryoWeeks: 3,
+      memo: ''
+    };
+    const UNIT_YEN = 10; // 地域区分に合わせて変更
+
+    function bindGroup(id, key, isNum = false, parseFloatVal = false) {
+      const el = document.getElementById(id);
+      el.addEventListener('click', (e) => {
+        const btn = e.target.closest('.choice');
+        if (!btn) return;
+        el.querySelectorAll('.choice').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const raw = btn.dataset.val ?? btn.dataset.units;
+        state[key] = parseFloatVal ? parseFloat(raw) : (isNum ? Number(raw) : raw);
+        render();
+      });
+    }
+
+    bindGroup('insuranceGroup', 'insurance');
+    bindGroup('ratioGroup', 'ratio', false, true);
+    bindGroup('serviceTypeGroup', 'serviceType');
+    bindGroup('nsTimeGroup', 'nsUnits', true);
+    bindGroup('ptTimeGroup', 'ptUnits', true);
+    bindGroup('addGroup', 'addUnits', true);
+
+    document.querySelectorAll('[data-step]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.step;
+        const delta = Number(btn.dataset.delta);
+        const min = key === 'iryoWeeks' ? 1 : 0;
+        state[key] = Math.max(min, Math.min(14, state[key] + delta));
+        render();
+      });
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      Object.assign(state, {
+        insurance: 'kaigo', ratio: 0.1, serviceType: 'ns',
+        nsUnits: 470, nsWeeks: 2, ptUnits: 614, ptWeeks: 1,
+        addUnits: 0, iryoWeeks: 3, memo: ''
+      });
+      document.querySelectorAll('.choice').forEach((b, i) => {
+        const parent = b.parentElement;
+        const first = parent.querySelector('.choice');
+        b.classList.toggle('active', b === first);
+      });
+      document.getElementById('memoInput').value = '';
+      localStorage.removeItem('houmon_calc_state');
+      document.getElementById('savedStatus').textContent = 'リセットしました。';
+      render();
+    });
+
+    document.getElementById('saveBtn').addEventListener('click', () => {
+      state.memo = document.getElementById('memoInput').value;
+      localStorage.setItem('houmon_calc_state', JSON.stringify(state));
+      document.getElementById('savedStatus').textContent = '端末内に保存しました。';
+    });
+
+    function render() {
+      const isKaigo = state.insurance === 'kaigo';
+      document.getElementById('kaigoSection').classList.toggle('hidden', !isKaigo);
+      document.getElementById('iryoSection').classList.toggle('hidden', isKaigo);
+
+      const showNs = state.serviceType === 'ns' || state.serviceType === 'both';
+      const showPt = state.serviceType === 'pt' || state.serviceType === 'both';
+      document.getElementById('nsBlock').classList.toggle('hidden', !showNs);
+      document.getElementById('ptBlock').classList.toggle('hidden', !showPt);
+
+      document.getElementById('nsWeeksVal').textContent = state.nsWeeks;
+      document.getElementById('ptWeeksVal').textContent = state.ptWeeks;
+      document.getElementById('iryoWeeksVal').textContent = state.iryoWeeks;
+
+      let total = 0;
+      let breakdown = '';
+      if (isKaigo) {
+        const nsMonth = showNs ? state.nsUnits * state.nsWeeks * 4.33 * UNIT_YEN * state.ratio : 0;
+        const ptMonth = showPt ? state.ptUnits * state.ptWeeks * 4.33 * UNIT_YEN * state.ratio : 0;
+        const addMonth = state.addUnits * UNIT_YEN * state.ratio;
+        total = Math.round(nsMonth + ptMonth + addMonth);
+        breakdown = `1か月の目安（看護 約${Math.round(nsMonth).toLocaleString()}円 / リハ 約${Math.round(ptMonth).toLocaleString()}円）`;
+      } else {
+        const baseMonth = state.iryoWeeks * 4.33 * 5550 * state.ratio;
+        total = Math.round(baseMonth);
+        breakdown = `医療保険（週${state.iryoWeeks}回・仮計算）`;
+      }
+      document.getElementById('totalText').textContent = `${total.toLocaleString()}円`;
+      document.getElementById('breakdownText').textContent = breakdown;
+    }
+
+    const saved = localStorage.getItem('houmon_calc_state');
+    if (saved) {
+      try {
+        Object.assign(state, JSON.parse(saved));
+        document.getElementById('memoInput').value = state.memo || '';
+        document.getElementById('savedStatus').textContent = '前回の端末内データを読み込みました。';
+      } catch (_) {}
+    }
+    render();
+  </script>
+</body>
+</html>
